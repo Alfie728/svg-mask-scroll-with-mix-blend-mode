@@ -23,14 +23,15 @@ export default function MaskScrollAnimation() {
     ["100vw", "0vw"]
   );
 
-  // Cross scales up dramatically
-  const scale = useTransform(
+  // Cross size grows - using actual dimensions instead of transform scale
+  // This keeps the SVG as a true vector at every size
+  const size = useTransform(
     scrollYProgress,
     [0, 1],
-    [3, 50]
+    ["20em", "800em"]
   );
 
-  // Cross rotates as it scales (on top of base 45deg rotation)
+  // Cross rotates as it scales
   const rotate = useTransform(
     scrollYProgress,
     [0, 1],
@@ -51,7 +52,7 @@ export default function MaskScrollAnimation() {
         {/* Layer 3: Cross Mask - white with cross-shaped window */}
         <motion.div
           className={styles.crossMaskContainer}
-          style={{ scale, rotate }}
+          style={{ width: size, height: size, rotate }}
         >
           <svg
             className={styles.crossSvg}
