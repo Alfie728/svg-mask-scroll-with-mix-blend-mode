@@ -23,7 +23,7 @@
     var(--ob-yellow),
     var(--ob-pink) 30%,
     var(--ob-cyan) 65%,
-    white
+    #e5e4e0
   );
 }
 
@@ -34,7 +34,7 @@
   right: 0;
   bottom: 0;
   left: 0;
-  background-image: linear-gradient(255deg, var(--ob-pink), var(--ob-yellow) 30%, var(--ob-cyan) 65%, #fff);
+  background-image: linear-gradient(255deg, var(--ob-pink), var(--ob-yellow) 30%, var(--ob-cyan) 65%, #e5e4e0);
   animation: loopGradient 5s infinite;
 }
 
@@ -54,7 +54,7 @@
   position: absolute;
   font-size: clamp(3rem, 8vw, 6rem);
   font-weight: 400;
-  color: black;
+  color: #1d1d1d;
   white-space: nowrap;
   will-change: transform;
   z-index: 2;
@@ -67,8 +67,35 @@
   display: grid;
   place-content: center;
   z-index: 3;
-  background-color: white;
+  background-color: #e5e4e0;
   mix-blend-mode: lighten;
+  color: #1d1d1d;
+}
+
+@media (prefers-color-scheme: dark) {
+  .gradientBg {
+    background-image: linear-gradient(
+      255deg,
+      var(--ob-yellow),
+      var(--ob-pink) 30%,
+      var(--ob-cyan) 65%,
+      #1d1d1d
+    );
+  }
+
+  .gradientBg::before {
+    background-image: linear-gradient(255deg, var(--ob-pink), var(--ob-yellow) 30%, var(--ob-cyan) 65%, #1d1d1d);
+  }
+
+  .textLayer {
+    color: #e5e4e0;
+  }
+
+  .blendContainer {
+    background-color: #1d1d1d;
+    mix-blend-mode: darken;
+    color: #e5e4e0;
+  }
 }
 
 .crossWrapper {
