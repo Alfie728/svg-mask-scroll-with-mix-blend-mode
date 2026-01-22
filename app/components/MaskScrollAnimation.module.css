@@ -1,0 +1,97 @@
+.scrollContainer {
+  height: 500vh;
+  position: relative;
+}
+
+.stickyWrapper {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gradientBg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image: linear-gradient(
+    255deg,
+    var(--ob-yellow),
+    var(--ob-pink) 30%,
+    var(--ob-cyan) 65%,
+    white
+  );
+}
+
+.gradientBg::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background-image: linear-gradient(255deg, var(--ob-pink), var(--ob-yellow) 30%, var(--ob-cyan) 65%, #fff);
+  animation: loopGradient 5s infinite;
+}
+
+@keyframes loopGradient {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.textLayer {
+  position: absolute;
+  font-size: clamp(3rem, 8vw, 6rem);
+  font-weight: 400;
+  color: black;
+  white-space: nowrap;
+  will-change: transform;
+  z-index: 2;
+  letter-spacing: -0.02em;
+}
+
+.crossMaskContainer {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  mix-blend-mode: lighten;
+  will-change: transform;
+  /* Force GPU rendering for crisp edges */
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  perspective: 1000px;
+}
+
+.crossSvg {
+  width: 20em;
+  height: 20em;
+  transform: rotate(45deg) translateZ(0);
+  -webkit-transform: rotate(45deg) translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  /* Improve SVG rendering */
+  shape-rendering: geometricPrecision;
+  image-rendering: -webkit-optimize-contrast;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .textLayer,
+  .crossMaskContainer {
+    will-change: auto;
+  }
+}
