@@ -13,8 +13,7 @@ Instead of using an actual SVG `<mask>`, this technique uses a solid background 
 │  Layer 3: Blend Container (white)   │  ← mix-blend-mode: lighten
 │  ┌─────────────────────────────────┐│
 │  │     Black SVG Cross             ││  ← "hole" that reveals gradient
-│  └─────────────────────────────────┘│
-├─────────────────────────────────────┤
+├──└─────────────────────────────────┘┤
 │  Layer 2: Text                      │
 ├─────────────────────────────────────┤
 │  Layer 1: Gradient Background       │

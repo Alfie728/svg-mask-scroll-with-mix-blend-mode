@@ -1,9 +1,15 @@
-.scrollContainer {
-  height: 500vh;
+/* ==========================================================================
+   Layout Containers
+   ========================================================================== */
+
+/* Scroll region that triggers the animation (300vh tall) */
+.scrollRegion {
+  min-height: 300vh;
   position: relative;
 }
 
-.stickyWrapper {
+/* Sticky viewport that stays fixed while scrolling */
+.viewport {
   position: sticky;
   top: 0;
   height: 100vh;
@@ -14,7 +20,24 @@
   justify-content: center;
 }
 
-.gradientBg {
+/* ==========================================================================
+   Outer Blend Boundary
+   Blends with body background to convert white/black → body color
+   Light: darken converts white → cream
+   Dark: lighten converts black → dark gray
+   ========================================================================== */
+
+.blendBoundary {
+  mix-blend-mode: darken;
+  border-radius: 2em;
+  box-shadow: 0 0 0 1px #0000;
+}
+
+/* ==========================================================================
+   Layer 1: Gradient Background (z-index: 1)
+   ========================================================================== */
+
+.gradientLayer {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -27,90 +50,127 @@
   );
 }
 
-.gradientBg::before {
+.gradientLayer::before {
   content: "";
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  background-image: linear-gradient(255deg, var(--ob-pink), var(--ob-yellow) 30%, var(--ob-cyan) 65%, #e5e4e0);
-  animation: loopGradient 5s infinite;
+  inset: 0;
+  background-image: linear-gradient(
+    255deg,
+    var(--ob-pink),
+    var(--ob-yellow) 30%,
+    var(--ob-cyan) 65%,
+    #e5e4e0
+  );
+  animation: gradientCycle 5s infinite;
 }
 
-@keyframes loopGradient {
-  0% {
+@keyframes gradientCycle {
+  0%,
+  100% {
     opacity: 0;
   }
   50% {
     opacity: 1;
   }
-  100% {
-    opacity: 0;
-  }
 }
+
+/* ==========================================================================
+   Layer 2: Text (z-index: 2)
+   ========================================================================== */
 
 .textLayer {
   position: absolute;
+  z-index: 2;
   font-size: clamp(3rem, 8vw, 6rem);
   font-weight: 400;
-  color: #1d1d1d;
-  white-space: nowrap;
-  will-change: transform;
-  z-index: 2;
   letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--black);
+  will-change: transform;
 }
 
-.blendContainer {
+/* ==========================================================================
+   Layer 3: Mask Overlay (z-index: 3)
+   Inner blend layer that reveals gradient through SVG shape
+   Light: lighten with white bg → white hides, black reveals
+   Dark: darken with black bg → black hides, white reveals
+   ========================================================================== */
+
+.maskOverlay {
   position: absolute;
   inset: 0;
+  z-index: 3;
   display: grid;
   place-content: center;
-  z-index: 3;
-  background-color: #e5e4e0;
+  background-color: white;
   mix-blend-mode: lighten;
-  color: #1d1d1d;
+  color: var(--black);
 }
 
-@media (prefers-color-scheme: dark) {
-  .gradientBg {
-    background-image: linear-gradient(
-      255deg,
-      var(--ob-yellow),
-      var(--ob-pink) 30%,
-      var(--ob-cyan) 65%,
-      #1d1d1d
-    );
-  }
+/* ==========================================================================
+   Mask Shape (SVG container)
+   ========================================================================== */
 
-  .gradientBg::before {
-    background-image: linear-gradient(255deg, var(--ob-pink), var(--ob-yellow) 30%, var(--ob-cyan) 65%, #1d1d1d);
-  }
-
-  .textLayer {
-    color: #e5e4e0;
-  }
-
-  .blendContainer {
-    background-color: #1d1d1d;
-    mix-blend-mode: darken;
-    color: #e5e4e0;
-  }
-}
-
-.crossWrapper {
+.maskScaler {
   will-change: width, height, transform;
 }
 
-.crossSvg {
+.maskSvg {
   height: 100%;
   transform: rotate(45deg);
   shape-rendering: geometricPrecision;
 }
 
+/* ==========================================================================
+   Dark Mode Overrides
+   ========================================================================== */
+
+@media (prefers-color-scheme: dark) {
+  /* Outer blend: lighten converts black → body dark */
+  .blendBoundary {
+    mix-blend-mode: lighten;
+  }
+
+  /* Gradient ends in dark instead of light */
+  .gradientLayer {
+    background-image: linear-gradient(
+      255deg,
+      var(--ob-yellow),
+      var(--ob-pink) 30%,
+      var(--ob-cyan) 65%,
+      var(--black)
+    );
+  }
+
+  .gradientLayer::before {
+    background-image: linear-gradient(
+      255deg,
+      var(--ob-pink),
+      var(--ob-yellow) 30%,
+      var(--ob-cyan) 65%,
+      var(--black)
+    );
+  }
+
+  .textLayer {
+    color: var(--white);
+  }
+
+  /* Inner blend: darken with black bg → black hides, white reveals */
+  .maskOverlay {
+    background-color: black;
+    mix-blend-mode: darken;
+    color: var(--white);
+  }
+}
+
+/* ==========================================================================
+   Accessibility
+   ========================================================================== */
+
 @media (prefers-reduced-motion: reduce) {
   .textLayer,
-  .crossWrapper {
+  .maskScaler {
     will-change: auto;
   }
 }
