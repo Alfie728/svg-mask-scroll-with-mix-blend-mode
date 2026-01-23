@@ -2,13 +2,11 @@
    Layout Containers
    ========================================================================== */
 
-/* Scroll region that triggers the animation (300vh tall) */
 .scrollRegion {
   min-height: 300vh;
   position: relative;
 }
 
-/* Sticky viewport that stays fixed while scrolling */
 .viewport {
   position: sticky;
   top: 0;
@@ -18,29 +16,58 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  background-color: var(--white);
 }
 
 /* ==========================================================================
-   Outer Blend Boundary
-   Blends with body background to convert white/black → body color
-   Light: darken converts white → cream
-   Dark: lighten converts black → dark gray
+   Masked Container
+   The mask-image is applied here, affecting both gradient and text.
+   This container rotates, revealing the cross shape rotation.
    ========================================================================== */
 
-.blendBoundary {
-  mix-blend-mode: darken;
-  border-radius: 2em;
-  box-shadow: 0 0 0 1px #0000;
+.maskedContainer {
+  position: absolute;
+  /* Make it large enough to cover viewport even when rotated */
+  width: 150vmax;
+  height: 150vmax;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  /* Mask with SVG - cross shape reveals content */
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 162 162'%3E%3Cpath d='M108 88.7c-10.8 0-19.7 8.8-19.7 19.7v47.4c0 1.9-1.5 3.4-3.4 3.4h-8.6c-1.9 0-3.4-1.5-3.4-3.4v-47.4c0-10.8-8.8-19.7-19.7-19.7H6.4c-1.9 0-3.4-1.5-3.4-3.4v-8c0-1.9 1.5-3.4 3.4-3.4h46.9c10.8 0 19.7-8.8 19.6-19.7V6.4c0-1.9 1.5-3.4 3.4-3.4H85c1.9 0 3.4 1.5 3.4 3.4v47.8c0 10.8 8.8 19.7 19.7 19.7h46.6c1.9 0 3.4 1.5 3.4 3.4v8c0 1.9-1.5 3.4-3.4 3.4H108z' fill='white'/%3E%3C/svg%3E");
+  mask-size: var(--mask-size, 20em);
+  mask-repeat: no-repeat;
+  mask-position: center;
+
+  /* Webkit prefix for Safari */
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 162 162'%3E%3Cpath d='M108 88.7c-10.8 0-19.7 8.8-19.7 19.7v47.4c0 1.9-1.5 3.4-3.4 3.4h-8.6c-1.9 0-3.4-1.5-3.4-3.4v-47.4c0-10.8-8.8-19.7-19.7-19.7H6.4c-1.9 0-3.4-1.5-3.4-3.4v-8c0-1.9 1.5-3.4 3.4-3.4h46.9c10.8 0 19.7-8.8 19.6-19.7V6.4c0-1.9 1.5-3.4 3.4-3.4H85c1.9 0 3.4 1.5 3.4 3.4v47.8c0 10.8 8.8 19.7 19.7 19.7h46.6c1.9 0 3.4 1.5 3.4 3.4v8c0 1.9-1.5 3.4-3.4 3.4H108z' fill='white'/%3E%3C/svg%3E");
+  -webkit-mask-size: var(--mask-size, 20em);
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
 }
 
 /* ==========================================================================
-   Layer 1: Gradient Background (z-index: 1)
+   Content Wrapper
+   Counter-rotates to keep content upright while mask rotates
+   ========================================================================== */
+
+.contentWrapper {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   Layer 1: Gradient Background
    ========================================================================== */
 
 .gradientLayer {
   position: absolute;
   inset: 0;
-  z-index: 1;
   background-image: linear-gradient(
     255deg,
     var(--ob-yellow),
@@ -75,12 +102,11 @@
 }
 
 /* ==========================================================================
-   Layer 2: Text (z-index: 2)
+   Layer 2: Text
    ========================================================================== */
 
 .textLayer {
   position: absolute;
-  z-index: 2;
   font-size: clamp(3rem, 8vw, 6rem);
   font-weight: 400;
   letter-spacing: -0.02em;
@@ -90,48 +116,14 @@
 }
 
 /* ==========================================================================
-   Layer 3: Mask Overlay (z-index: 3)
-   Inner blend layer that reveals gradient through SVG shape
-   Light: lighten with white bg → white hides, black reveals
-   Dark: darken with black bg → black hides, white reveals
-   ========================================================================== */
-
-.maskOverlay {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: grid;
-  place-content: center;
-  background-color: white;
-  mix-blend-mode: lighten;
-  color: var(--black);
-}
-
-/* ==========================================================================
-   Mask Shape (SVG container)
-   ========================================================================== */
-
-.maskScaler {
-  will-change: width, height, transform;
-}
-
-.maskSvg {
-  height: 100%;
-  transform: rotate(45deg);
-  shape-rendering: geometricPrecision;
-}
-
-/* ==========================================================================
-   Dark Mode Overrides
+   Dark Mode
    ========================================================================== */
 
 @media (prefers-color-scheme: dark) {
-  /* Outer blend: lighten converts black → body dark */
-  .blendBoundary {
-    mix-blend-mode: lighten;
+  .viewport {
+    background-color: var(--black);
   }
 
-  /* Gradient ends in dark instead of light */
   .gradientLayer {
     background-image: linear-gradient(
       255deg,
@@ -155,13 +147,6 @@
   .textLayer {
     color: var(--white);
   }
-
-  /* Inner blend: darken with black bg → black hides, white reveals */
-  .maskOverlay {
-    background-color: black;
-    mix-blend-mode: darken;
-    color: var(--white);
-  }
 }
 
 /* ==========================================================================
@@ -170,7 +155,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .textLayer,
-  .maskScaler {
+  .maskedContainer {
     will-change: auto;
   }
 }
