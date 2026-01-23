@@ -1,74 +1,48 @@
-# SVG Mask with Mix-Blend-Mode
+# SVG Mask Techniques Comparison
 
-This document explains how the scroll animation achieves the "mask reveal" effect using CSS `mix-blend-mode` instead of traditional SVG masks.
+This document compares two approaches for creating animated mask reveal effects: `mix-blend-mode` and `mask-image`.
 
-## The Technique
+## Quick Summary
 
-Instead of using an actual SVG `<mask>`, this technique uses a solid background color combined with `mix-blend-mode` to create a masking effect. A second outer blend layer ensures the mask color matches the body background.
+| Aspect | mask-image | mix-blend-mode |
+|--------|------------|----------------|
+| Code complexity | Simpler | More complex (2 blend layers) |
+| Rotation | Requires counter-rotate hack | Native SVG rotation |
+| Large screens | Slower | Faster |
+| Small screens | Comparable or faster | Comparable |
+| Edge quality | Crisp | Crisp |
+| Body color | Hardcoded | Auto-inherited |
 
-## Layer Structure
+**Recommendation:** Use `mix-blend-mode` for large viewports, `mask-image` for simpler use cases or mobile-first designs.
+
+---
+
+## Approach 1: mix-blend-mode
+
+Uses blend modes to create a masking effect with two layers working together.
+
+### Layer Structure
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│  BODY                                                           │
-│  background-color: #e5e4e0 (light) / #1d1d1d (dark)            │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  BLEND BOUNDARY (blendBoundary)                           │  │
-│  │  mix-blend-mode: darken (light) / lighten (dark)         │  │
-│  │                                                           │  │
-│  │  ┌─────────────────────────────────────────────────────┐  │  │
-│  │  │  VIEWPORT (viewport)                                │  │  │
-│  │  │                                                     │  │  │
-│  │  │  ┌───────────────────────────────────────────────┐  │  │  │
-│  │  │  │  Layer 1: GRADIENT (gradientLayer) z-index: 1 │  │  │  │
-│  │  │  │  Yellow → Pink → Cyan → Cream/Black           │  │  │  │
-│  │  │  └───────────────────────────────────────────────┘  │  │  │
-│  │  │                                                     │  │  │
-│  │  │  ┌───────────────────────────────────────────────┐  │  │  │
-│  │  │  │  Layer 2: TEXT (textLayer) z-index: 2         │  │  │  │
-│  │  │  │  "Where Different Is the Standard."           │  │  │  │
-│  │  │  └───────────────────────────────────────────────┘  │  │  │
-│  │  │                                                     │  │  │
-│  │  │  ┌───────────────────────────────────────────────┐  │  │  │
-│  │  │  │  Layer 3: MASK OVERLAY (maskOverlay) z-index:3│  │  │  │
-│  │  │  │  bg: white / black                            │  │  │  │
-│  │  │  │  mix-blend-mode: lighten / darken             │  │  │  │
-│  │  │  │                                               │  │  │  │
-│  │  │  │      ┌─────────────────────────────┐          │  │  │  │
-│  │  │  │      │  SVG CROSS (maskSvg)        │          │  │  │  │
-│  │  │  │      │  fill: black / white        │          │  │  │  │
-│  │  │  │      └─────────────────────────────┘          │  │  │  │
-│  │  │  └───────────────────────────────────────────────┘  │  │  │
-│  │  └─────────────────────────────────────────────────────┘  │  │
-│  └───────────────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────────┘
+BODY (background: cream/dark)
+└── BLEND BOUNDARY (mix-blend-mode: darken/lighten)
+    └── VIEWPORT
+        ├── Layer 1: GRADIENT
+        ├── Layer 2: TEXT
+        └── Layer 3: MASK OVERLAY (mix-blend-mode: lighten/darken)
+            └── SVG CROSS
 ```
 
-## How Mix-Blend-Mode Works
+### How It Works
 
-### Source vs Backdrop
+**Two-stage blending:**
 
-In CSS blend mode terminology:
+1. **Inner blend (maskOverlay)** — Reveals gradient through SVG shape
+2. **Outer blend (blendBoundary)** — Converts white/black → body background color
 
-- **Source** = The element with `mix-blend-mode` applied
-- **Backdrop** = Everything already rendered underneath
+### Light Mode Calculation
 
-The blend calculation happens pixel by pixel:
-```
-final pixel = blend(source pixel, backdrop pixel)
-```
-
-### Two-Stage Blending
-
-This technique uses **two blend layers** working together:
-
-1. **Inner blend (maskOverlay)**: Reveals the gradient through the SVG shape
-2. **Outer blend (blendBoundary)**: Converts white/black → body background color
-
-## Light Mode Calculation
-
-### Stage 1: maskOverlay blends with gradient (`mix-blend-mode: lighten`)
+**Stage 1: maskOverlay blends with gradient (`mix-blend-mode: lighten`)**
 
 ```
 lighten(source, backdrop) = max(source, backdrop)
@@ -96,12 +70,7 @@ lighten(source, backdrop) = max(source, backdrop)
 └─────────────────────────────────────┘
 ```
 
-| Source (maskOverlay) | Backdrop (Gradient) | Result |
-|----------------------|---------------------|--------|
-| White (255, 255, 255) | Any color | White (white is always lightest) |
-| Black (0, 0, 0) | Any color | Gradient shows through |
-
-### Stage 2: blendBoundary blends with body (`mix-blend-mode: darken`)
+**Stage 2: blendBoundary blends with body (`mix-blend-mode: darken`)**
 
 ```
 darken(source, backdrop) = min(source, backdrop)
@@ -129,9 +98,9 @@ darken(source, backdrop) = min(source, backdrop)
 
 **The magic:** `darken` converts white (#FFFFFF) → body's cream (#e5e4e0) because cream is darker than white.
 
-## Dark Mode Calculation
+### Dark Mode Calculation
 
-### Stage 1: maskOverlay blends with gradient (`mix-blend-mode: darken`)
+**Stage 1: maskOverlay (`mix-blend-mode: darken`)**
 
 ```
 darken(source, backdrop) = min(source, backdrop)
@@ -143,7 +112,7 @@ min(black, gradient) = BLACK (hides gradient)
 min(white, gradient) = GRADIENT (shows through)
 ```
 
-### Stage 2: blendBoundary blends with body (`mix-blend-mode: lighten`)
+**Stage 2: blendBoundary (`mix-blend-mode: lighten`)**
 
 ```
 lighten(source, backdrop) = max(source, backdrop)
@@ -155,82 +124,129 @@ max(black, #1d1d1d) = #1d1d1d (body color!)
 max(gradient, #1d1d1d) = gradient (shows through)
 ```
 
-## Summary Table
+### Summary
 
 | Mode | maskOverlay | blendBoundary | Effect |
 |------|-------------|---------------|--------|
 | Light | `lighten` + white bg | `darken` | White → Body cream |
 | Dark | `darken` + black bg | `lighten` | Black → Body dark |
 
-The `blendBoundary` acts as a "color pass-through" that replaces the solid white/black masking color with the actual body background color.
+### CSS
 
-## Why Not Use SVG Masks?
-
-Traditional SVG masks (`<mask>`) have a drawback: when scaled to large sizes, they can become **pixelated**. This happens because:
-
-1. SVG masks are rasterized at a certain resolution
-2. Scaling up reveals the rasterization artifacts
-3. Browser implementations vary in quality
-
-The `mix-blend-mode` approach keeps everything as **true vector graphics**:
-- The SVG scales infinitely without pixelation
-- The blend calculation happens per-pixel at render time
-- No rasterization artifacts
-
-## CSS Implementation
-
-### Light Mode
 ```css
-.blendBoundary {
-  mix-blend-mode: darken;
-}
-
+/* Light mode */
+.blendBoundary { mix-blend-mode: darken; }
 .maskOverlay {
   background-color: white;
   mix-blend-mode: lighten;
-  color: var(--black); /* SVG fill via currentColor */
-}
-```
-
-### Dark Mode
-```css
-.blendBoundary {
-  mix-blend-mode: lighten;
 }
 
+/* Dark mode */
+.blendBoundary { mix-blend-mode: lighten; }
 .maskOverlay {
   background-color: black;
   mix-blend-mode: darken;
-  color: var(--white); /* SVG fill via currentColor */
 }
 ```
 
-### SVG
+### Animation
+
 ```tsx
-<svg className={styles.maskSvg}>
-  <path fill="currentColor" ... />
-</svg>
+<motion.div style={{ width: size, height: size, rotate }}>
+  <svg>...</svg>
+</motion.div>
 ```
 
-Using `currentColor` allows the SVG fill to inherit from CSS, making theme switching seamless.
+Animating `width`/`height` keeps SVG as true vector at every frame.
 
-## Animation Performance
+---
 
-### Animating Size vs Transform
+## Approach 2: mask-image
 
-**Transform scale (pixelation risk):**
-```tsx
-// Can cause pixelation at large scales
-style={{ transform: `scale(${scale})` }}
+Uses CSS `mask-image` with an SVG data URI.
+
+### Layer Structure
+
+```
+VIEWPORT (background: cream/dark)
+└── MASKED CONTAINER (mask-image: url(cross.svg), rotates)
+    └── CONTENT WRAPPER (counter-rotates)
+        ├── GRADIENT
+        └── TEXT
 ```
 
-**Width/Height (true vector):**
-```tsx
-// Keeps SVG as true vector at any size
-<motion.div
-  className={styles.maskScaler}
-  style={{ width: size, height: size, rotate }}
->
+### How It Works
+
+The SVG defines mask luminance:
+- White = visible
+- Black = transparent
+
+```css
+.maskedContainer {
+  mask-image: url("data:image/svg+xml,...");
+  mask-size: var(--mask-size);
+}
 ```
 
-Animating `width` and `height` keeps the SVG rendering as a true vector at every frame, avoiding rasterization artifacts.
+### The Rotation Problem
+
+`mask-image` can't rotate independently from content. Workaround:
+
+```tsx
+<motion.div style={{ rotate }}>           {/* Rotate mask */}
+  <motion.div style={{ rotate: -rotate }}> {/* Counter-rotate content */}
+    ...
+  </motion.div>
+</motion.div>
+```
+
+---
+
+## Performance Analysis
+
+Both approaches trigger repaints. The difference is **repaint cost per frame**.
+
+### Why mix-blend-mode is faster on large screens
+
+| Factor | mask-image | mix-blend-mode |
+|--------|------------|----------------|
+| Math per pixel | SVG rasterization + alpha extraction | Simple `max()`/`min()` comparison |
+| Animated elements | 2 rotations + mask-size | 1 rotation + width/height |
+| Repaint area | 150vmax × 150vmax | SVG element only |
+
+### Why mask-image can be faster on small screens
+
+- Smaller pixel area = lower rasterization cost
+- The 150vmax container is smaller in absolute pixels
+- Simpler DOM structure (no blend layers)
+
+### What about transform: scale?
+
+| Approach | Performance | Edge Quality |
+|----------|-------------|--------------|
+| `mask-size` animation | Slow | Crisp |
+| `transform: scale` | Fast | **Pixelated** |
+| `mix-blend-mode` + width/height | Fast | Crisp |
+
+`transform: scale` rasterizes the mask once, then scales the bitmap — causing pixelation at large sizes.
+
+### How to Test
+
+1. Enable Paint Flashing: DevTools → Rendering → Paint flashing
+2. Use Performance panel to compare frame times
+3. Use react-scan or similar for real-time FPS monitoring
+
+---
+
+## When to Use Which
+
+**Use `mix-blend-mode` when:**
+- Large viewport sizes (desktop)
+- Need body color auto-inheritance
+- Want native SVG rotation without hacks
+
+**Use `mask-image` when:**
+- Smaller viewport sizes (mobile)
+- Simpler codebase is priority
+- No rotation needed, or rotation hack is acceptable
+- Body background color is fixed/known
