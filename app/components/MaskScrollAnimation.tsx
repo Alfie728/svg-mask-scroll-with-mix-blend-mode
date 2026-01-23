@@ -31,9 +31,10 @@ export default function MaskScrollAnimation() {
           className={styles.maskedContainer}
           style={
             {
+              // @ts-expect-error CSS variable
               "--mask-size": maskSize,
               rotate,
-            } as unknown as React.CSSProperties
+            }
           }
         >
           {/* Counter-rotate wrapper - keeps content upright */}
